@@ -4,9 +4,31 @@ Binance 的历史 1 分钟 K 线离线导出，按月切片，共 59 个数据�
 
 导出的目的只有一个：让历史行情可以在本地反复回测，不必每次回源站拉取。所有数值以**定点整数 + 十进制标度**编码，保留原始精度，没有四舍五入、没有重采样、没有去重、没有按行过滤。
 
-## 当前仓库状态
+## 仓库内容与获取方式
 
-本仓库目前只包含**目录包** `00_catalog.zip`（1.49 MB），里面是完整清单和读取脚本。59 个数据分片（合计约 4.24 GB）不在仓库里——它们通过 `parts.json` 的清单单独分发，校验值都在清单中，见下文「如何取得分片」。
+目录包和全部 59 个数据分片都在本仓库里，合计约 4.36 GB：
+
+| 内容 | 文件数 | 大小 |
+| --- | --- | --- |
+| `00_catalog.zip` | 1 | 1.49 MB |
+| `research_YYYY-MM_NNN.zip` | 59 | 4.24 GB（单片 0.5 ~ 83.7 MB） |
+
+仓库整体偏大，直接全量克隆要下 4.3 GB。只想拿某几个月的数据，用稀疏检出，只拉需要的分片：
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/loosentao/binance-research-export.git
+cd binance-research-export
+git sparse-checkout set --no-cone '00_catalog.zip' 'research_2025-12_*.zip' 'README.md'
+git checkout main
+```
+
+全量要的话（会拉完整历史，约 4.3 GB）：
+
+```bash
+git clone --depth 1 https://github.com/loosentao/binance-research-export.git
+```
+
+不想装 git 也行：网页上点进任意一个 `research_*.zip`，右上角 Download 原文件。这样拿到的文件和解压 `parts.json` 里记录的哈希一致，可用下面的 sha256 校验。
 
 ## 数据概况
 
@@ -58,9 +80,9 @@ research_2026-01_001.zip
 
 一个分片通常 150~220 个归档、约 87 MB。个别月份最后一片很小（比如 `research_2026-10_006.zip` 只有 803 KB、2 个归档）。
 
-## 如何取得分片
+## 分片清单
 
-1. 解压 `00_catalog.zip`，读 `parts.json`：
+分片都在仓库根目录，命名 `research_<YYYY-MM>_<NNN>.zip`。要确认清单和本地文件对得上，先解压 `00_catalog.zip`，读 `parts.json`：
 
 ```json
 {"part":"research_2025-12_001.zip","month":"2025-12","bytes":87490457,
@@ -68,10 +90,7 @@ research_2026-01_001.zip
  "sha256":"3c46405140adedebd683e17d7542791cb24dbb9c00ac5e1cb314c0987ff1d253"}
 ```
 
-2. 按需要取对应月份的 `research_YYYY-MM_NNN.zip`。
-3. 下载后逐个比对 `sha256`（见下）。不一致就重新取，不要将就用。
-
-`parts.json` 里的 `bytes` 和 `sha256` 是权威的：文件名相同但字节数或哈希不同，说明文件被改动或下载不完整。
+`parts.json` 里的 `bytes` 和 `sha256` 是权威的：文件名相同但字节数或哈希不同，说明文件被改动或下载不完整。下载完逐个比对（见下），不一致就重新取，不要将就用。
 
 ## 校验
 
